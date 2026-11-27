@@ -48,7 +48,7 @@ interface Editing {
  * line when one starts at this address, otherwise the label it followed.
  */
 function programLocation(assembly: AssemblyResult | null, path: string, pc: number): string {
-  const file = path.split("/").pop() || "untitled.asm";
+  const file = path.split(/[\\/]/).pop() || "untitled.asm";
   const address = hex4(pc);
 
   if (!assembly) return `${address}h`;

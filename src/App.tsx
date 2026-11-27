@@ -83,12 +83,13 @@ export default function App() {
     if (options && rate) void syncMenu(options, rate);
   }, [options, rate]);
 
-  // The shortcuts the original uses: F2 steps, F5 runs, F6 stops.
+  // The shortcuts the original uses: F2 steps, F5 runs, F6 stops. The menu
+  // also labels Run as F1 and Stop as F3, so both sets work everywhere.
   useEffect(() => {
     const onKey = (event: KeyboardEvent) => {
       if (event.key === "F2") send({ type: "step" });
-      else if (event.key === "F5") send({ type: "start" });
-      else if (event.key === "F6") send({ type: "stop" });
+      else if (event.key === "F1" || event.key === "F5") send({ type: "start" });
+      else if (event.key === "F3" || event.key === "F6") send({ type: "stop" });
       else if (event.key === "F9") assemble(true);
       else return;
       event.preventDefault();

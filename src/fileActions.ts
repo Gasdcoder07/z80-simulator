@@ -14,6 +14,17 @@ const ASM_FILTERS = [{ name: "Assembler source", extensions: ["asm", "z80", "s",
 const IMAGE_FILTERS = [{ name: "Program image", extensions: ["hex", "obj", "bin", "com", "rom"] }];
 const HEX_FILTERS = [{ name: "Intel HEX", extensions: ["hex"] }];
 
+/**
+ * A path that already points somewhere on disk, on any platform: an absolute
+ * POSIX path, a Windows drive path (`C:\...`), or a Windows UNC path
+ * (`\\server\share`). The default source name (`program.asm`) is not one, so
+ * the first save still asks where to put it.
+ */
+const isAbsolutePath = (path: string) => /^(?:[a-zA-Z]:[\\/]|\\\\|\/)/.test(path);
+
+/** Replace the final extension, keeping the rest of the path untouched. */
+const withoutExtension = (path: string) => path.replace(/\.[^./\\]+$/, "");
+
 export async function openSource() {
   const { setSource, setPath, markSaved, setStatus } = useSim.getState();
   const chosen = await open({ multiple: false, filters: ASM_FILTERS });
@@ -27,7 +38,7 @@ export async function openSource() {
 export async function saveSource(forceDialog: boolean) {
   const { source, path, setPath, markSaved, setStatus } = useSim.getState();
   let target = path;
-  if (forceDialog || !path.includes("/")) {
+  if (forceDialog || !isAbsolutePath(path)) {
     const chosen = await save({ defaultPath: path, filters: ASM_FILTERS });
     if (!chosen) return;
     target = chosen;
@@ -56,7 +67,7 @@ export async function saveHex() {
     return;
   }
   const chosen = await save({
-    defaultPath: path.replace(/\.[^.]+$/, "") + ".hex",
+    defaultPath: withoutExtension(path) + ".hex",
     filters: HEX_FILTERS,
   });
   if (!chosen) return;
@@ -74,7 +85,7 @@ export async function saveMemoryRange(from: number, to: number) {
   try {
     const hex = await invoke<string>("save_memory", { from, to });
     const chosen = await save({
-      defaultPath: path.replace(/\.[^.]+$/, "") + "-memory.hex",
+      defaultPath: withoutExtension(path) + "-memory.hex",
       filters: HEX_FILTERS,
     });
     if (!chosen) return;

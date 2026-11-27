@@ -1,0 +1,56 @@
+name: Build (Windows)
+
+on:
+  workflow_dispatch:
+  push:
+    branches: [windows-port]
+  pull_request:
+    branches: [windows-port]
+
+concurrency:
+  group: build-windows-${{ github.ref }}
+  cancel-in-progress: true
+
+jobs:
+  build:
+    name: Windows 11 installers (x64)
+    runs-on: windows-latest
+
+    steps:
+      - uses: actions/checkout@v4
+
+      - uses: actions/setup-node@v4
+        with:
+          node-version: 20
+          cache: npm
+
+      - uses: dtolnay/rust-toolchain@stable
+        with:
+          targets: x86_64-pc-windows-msvc
+
+      - uses: Swatinem/rust-cache@v2
+        with:
+          workspaces: ". -> target"
+
+      - name: Install frontend dependencies
+        run: npm ci
+
+      - name: Build the MSI and NSIS installers
+        run: npm run tauri build -- --bundles msi,nsis
+
+      - name: List the installers
+        shell: pwsh
+        run: |
+          Get-ChildItem -Recurse -File -Path target |
+            Where-Object { $_.Extension -in ".msi", ".exe" } |
+            Select-Object FullName, Length
+
+      - uses: actions/upload-artifact@v4
+        with:
+          name: z80ide-windows-x64
+          if-no-files-found: error
+          path: |
+            target/release/bundle/msi/*.msi
+            target/release/bundle/nsis/*.exe
+            src-tauri/target/release/bundle/msi/*.msi
+            src-tauri/target/release/bundle/nsis/*.exe
