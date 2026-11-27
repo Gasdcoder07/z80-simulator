@@ -45,6 +45,31 @@ sudo apt install libwebkit2gtk-4.1-dev build-essential curl wget file libxdo-dev
     libssl-dev libayatana-appindicator3-dev librsvg2-dev
 ```
 
+Fedora / RHEL:
+
+```
+sudo dnf install webkit2gtk4.1-devel gtk3-devel librsvg2-devel openssl-devel \
+    libxdo-devel libappindicator-gtk3-devel pkgconf-pkg-config \
+    gcc gcc-c++ make curl wget file patchelf rpm-build
+```
+
+`patchelf` and `rpm-build` are only needed to produce the AppImage and RPM
+bundles; `npm run tauri dev` needs neither. To run an AppImage on Fedora,
+install its FUSE 2 runtime as well (`sudo dnf install fuse-libs`), or launch it
+with `--appimage-extract-and-run`.
+
+Fedora 44 and newer emit RELR relocations that the `strip` shipped inside
+linuxdeploy cannot read, so the AppImage step fails with
+`unknown type [0x13] section '.relr.dyn'`. Disable stripping for the bundle:
+
+```
+NO_STRIP=1 npm run tauri build
+```
+
+The RPM and the bare binary are unaffected and need no workaround. On Fedora
+Workstation (Wayland), if the window opens blank, run it with
+`WEBKIT_DISABLE_DMABUF_RENDERER=1`.
+
 On Wayland compositors such as Hyprland, if the window opens blank or glitchy, try
 `WEBKIT_DISABLE_DMABUF_RENDERER=1 npm run tauri dev`. File dialogs need an XDG desktop
 portal (`xdg-desktop-portal-gtk`, plus the one for your compositor).
@@ -55,7 +80,15 @@ portal (`xdg-desktop-portal-gtk`, plus the one for your compositor).
 npm install
 npm run tauri dev          # development, with hot reload
 npm run tauri build        # bundles for your platform (.app/.dmg, .deb/.rpm/.AppImage)
-                           # in src-tauri/target/release/bundle
+                           # in target/release/bundle
+```
+
+To run what was built, either launch the binary directly or install the native
+package:
+
+```sh
+./target/release/z80ide
+sudo dnf install "./target/release/bundle/rpm/Z80 IDE-0.1.0-1.x86_64.rpm"
 ```
 
 `npm run build` type-checks the front end and builds it without Tauri;

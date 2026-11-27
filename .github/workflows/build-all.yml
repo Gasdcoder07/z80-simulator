@@ -1,4 +1,4 @@
-name: Build (Linux + macOS)
+name: Build (Linux + Fedora + macOS)
 
 on:
   workflow_dispatch:
@@ -14,6 +14,9 @@ concurrency:
 jobs:
   linux:
     uses: ./.github/workflows/build-linux.yml
+
+  fedora:
+    uses: ./.github/workflows/build-fedora.yml
 
   macos:
     uses: ./.github/workflows/build-macos.yml
