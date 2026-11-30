@@ -60,24 +60,36 @@ export default function App() {
   const [savingMemory, setSavingMemory] = useState(false);
 
   useEffect(() => {
+    // StrictMode runs this twice; the unlisten may arrive after the cleanup,
+    // so a late one is called at once instead of leaking a second listener.
     let dispose: (() => void) | undefined;
+    let cancelled = false;
     connect().then((unlisten) => {
-      dispose = unlisten;
+      if (cancelled) unlisten();
+      else dispose = unlisten;
     });
-    return () => dispose?.();
+    return () => {
+      cancelled = true;
+      dispose?.();
+    };
   }, [connect]);
 
   useEffect(() => {
     let dispose: (() => void) | undefined;
+    let cancelled = false;
     listenToMenu({
       showMemoryTab: setMemoryTab,
       showBottomTab: (tab) => setBottomTab(tab as BottomTab),
       askMemoryRange: () => setSavingMemory(true),
       focusSource: () => setRevealLine(1),
     }).then((unlisten) => {
-      dispose = unlisten;
+      if (cancelled) unlisten();
+      else dispose = unlisten;
     });
-    return () => dispose?.();
+    return () => {
+      cancelled = true;
+      dispose?.();
+    };
   }, []);
 
   // The menu's check marks mirror options the Options panel can also change.

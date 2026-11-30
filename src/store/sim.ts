@@ -88,8 +88,8 @@ export const useSim = create<SimState>((set, get) => ({
   dirty: false,
   status: "Ready",
   memoryPanes: [
-    { address: 0x0100, length: 256 },
     { address: 0x0000, length: 256 },
+    { address: 0x0100, length: 256 },
     { address: 0x8000, length: 256 },
   ],
   tracing: false,

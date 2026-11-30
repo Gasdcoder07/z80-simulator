@@ -1,4 +1,4 @@
-import { useState } from "react";
+import { useEffect, useRef, useState } from "react";
 
 import { hex2, hex4, parseHex, printable } from "../format";
 import { useSim } from "../store/sim";
@@ -24,21 +24,76 @@ export function MemoryEditor({ index }: Props) {
   const [addressDraft, setAddressDraft] = useState(hex4(pane.address));
   const [editing, setEditing] = useState<number | null>(null);
   const [cellDraft, setCellDraft] = useState("");
+  // Mirrors `editing` so a blur fired after Enter/Tab already moved on
+  // does not commit the old cell a second time.
+  const editingRef = useRef<number | null>(null);
+  // Set when Enter/Tab scrolled the pane: the new cell's value is filled in
+  // once the next snapshot brings that page.
+  const pendingFill = useRef(false);
 
   const window = snapshot?.memoryWindows[index];
   const rows = Math.ceil((window?.bytes.length ?? 0) / COLUMNS);
+
+  // Keep the address box in step when the pane moves on its own.
+  useEffect(() => {
+    setAddressDraft(hex4(pane.address));
+  }, [pane.address]);
+
+  const startEditing = (address: number | null, draft = "") => {
+    pendingFill.current = false;
+    editingRef.current = address;
+    setEditing(address);
+    setCellDraft(draft);
+  };
+
+  useEffect(() => {
+    if (!pendingFill.current || editing === null) return;
+    const byte = byteAt(editing);
+    if (byte === null) return;
+    pendingFill.current = false;
+    setCellDraft(hex2(byte));
+  });
 
   const goTo = (text: string) => {
     const parsed = parseHex(text);
     if (parsed !== null) setMemoryPane(index, { address: parsed & 0xffff });
   };
 
-  const commitCell = (address: number) => {
+  const byteAt = (address: number): number | null => {
+    if (!window) return null;
+    const offset = (address - window.address) & 0xffff;
+    return offset < window.bytes.length ? window.bytes[offset] : null;
+  };
+
+  /** Write the draft to `address` if it holds a new, valid byte. */
+  const writeDraft = (address: number) => {
     const parsed = parseHex(cellDraft);
-    if (parsed !== null) {
+    if (parsed !== null && (parsed & 0xff) !== byteAt(address)) {
       send({ type: "writeMemory", address, bytes: [parsed & 0xff] });
     }
-    setEditing(null);
+  };
+
+  const commitCell = (address: number) => {
+    if (editingRef.current !== address) return;
+    writeDraft(address);
+    startEditing(null);
+  };
+
+  /**
+   * Commit the cell and move the editor to the neighbouring one: along the
+   * row first, then down to the next row. Stepping past the end of the
+   * window scrolls the pane by one page so typing can carry on.
+   */
+  const commitAndMove = (address: number, step: 1 | -1) => {
+    writeDraft(address);
+    const next = (address + step) & 0xffff;
+    const byte = byteAt(next);
+    startEditing(next, byte === null ? "" : hex2(byte));
+    if (byte === null && window) {
+      const length = window.bytes.length;
+      setMemoryPane(index, { address: (window.address + step * length) & 0xffff });
+      pendingFill.current = true;
+    }
   };
 
   return (
@@ -129,11 +184,16 @@ export function MemoryEditor({ index }: Props) {
                       className="hex-cell editing"
                       value={cellDraft}
                       spellCheck={false}
+                      aria-label={`Byte at ${hex4(address)}h`}
+                      onFocus={(event) => event.currentTarget.select()}
                       onChange={(event) => setCellDraft(event.target.value)}
                       onBlur={() => commitCell(address)}
                       onKeyDown={(event) => {
-                        if (event.key === "Enter") event.currentTarget.blur();
-                        if (event.key === "Escape") setEditing(null);
+                        if (event.key === "Enter" || event.key === "Tab") {
+                          event.preventDefault();
+                          commitAndMove(address, event.shiftKey ? -1 : 1);
+                        }
+                        if (event.key === "Escape") startEditing(null);
                       }}
                     />
                   ) : (
@@ -141,10 +201,7 @@ export function MemoryEditor({ index }: Props) {
                       key={address}
                       className={classes}
                       title={`${hex4(address)}h`}
-                      onClick={() => {
-                        setEditing(address);
-                        setCellDraft(hex2(byte));
-                      }}
+                      onClick={() => startEditing(address, hex2(byte))}
                     >
                       {hex2(byte)}
                     </span>
