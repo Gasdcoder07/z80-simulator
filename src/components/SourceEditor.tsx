@@ -3,6 +3,7 @@ import { useEffect, useRef } from "react";
 
 import { monaco, setupMonaco, Z80_LANGUAGE } from "../monaco-z80";
 import { useSim } from "../store/sim";
+import { useTheme } from "../store/theme";
 
 setupMonaco();
 
@@ -15,6 +16,7 @@ export function SourceEditor({ revealLine }: Props) {
   const source = useSim((state) => state.source);
   const setSource = useSim((state) => state.setSource);
   const assembly = useSim((state) => state.assembly);
+  const dark = useTheme((state) => state.theme) === "dark";
   const editorRef = useRef<monaco.editor.IStandaloneCodeEditor | null>(null);
 
   const onMount: OnMount = (editor) => {
@@ -49,13 +51,23 @@ export function SourceEditor({ revealLine }: Props) {
   return (
     <Editor
       language={Z80_LANGUAGE}
-      theme="z80-dark"
+      theme={dark ? "z80-dark" : "z80-light"}
       value={source}
       onChange={(value) => setSource(value ?? "")}
       onMount={onMount}
       options={{
         fontSize: 13,
-        fontFamily: "ui-monospace, SFMono-Regular, Menlo, monospace",
+        lineHeight: 20,
+        fontFamily: '"SF Mono", SFMono-Regular, "JetBrains Mono Variable", ui-monospace, Menlo, monospace',
+        fontLigatures: false,
+        padding: { top: 8, bottom: 8 },
+        roundedSelection: true,
+        cursorBlinking: "smooth",
+        cursorSmoothCaretAnimation: "on",
+        smoothScrolling: true,
+        renderLineHighlight: "line",
+        scrollbar: { verticalScrollbarSize: 10, horizontalScrollbarSize: 10, useShadows: false },
+        overviewRulerBorder: false,
         minimap: { enabled: false },
         renderWhitespace: "none",
         scrollBeyondLastLine: false,

@@ -1,3 +1,18 @@
+import {
+  Download,
+  FilePlus2,
+  FolderOpen,
+  Gauge,
+  Hammer,
+  Play,
+  RotateCcw,
+  Save,
+  Square,
+  StepForward,
+  Upload,
+} from "lucide-react";
+import type { LucideIcon } from "lucide-react";
+
 import { loadProgram, openSource, saveHex, saveSource } from "../fileActions";
 import { hex4 } from "../format";
 import { useSim } from "../store/sim";
@@ -12,6 +27,30 @@ const RATES: [Rate, string, string][] = [
   ["ultimate", "Ultimate", "Full speed with a reduced display refresh"],
 ];
 
+const ICON = { size: 16, strokeWidth: 1.75 } as const;
+
+interface IconButtonProps {
+  icon: LucideIcon;
+  label: string;
+  onClick: () => void;
+  disabled?: boolean;
+}
+
+/** A toolbar button that shows only its symbol; the label is the tooltip. */
+function IconButton({ icon: Icon, label, onClick, disabled }: IconButtonProps) {
+  return (
+    <button
+      className="icon-button"
+      onClick={onClick}
+      disabled={disabled}
+      title={label}
+      aria-label={label}
+    >
+      <Icon {...ICON} />
+    </button>
+  );
+}
+
 export function Toolbar() {
   const snapshot = useSim((state) => state.snapshot);
   const dirty = useSim((state) => state.dirty);
@@ -23,62 +62,79 @@ export function Toolbar() {
 
   return (
     <header className="toolbar">
-      <div className="toolbar-group">
-        <button onClick={() => void openSource()}>Open…</button>
-        <button onClick={() => void saveSource(false)} disabled={!dirty}>
-          Save
-        </button>
-        <button onClick={() => void saveSource(true)}>Save as…</button>
+      <div className="toolbar-group segmented">
+        <IconButton icon={FolderOpen} label="Open…" onClick={() => void openSource()} />
+        <IconButton
+          icon={Save}
+          label="Save"
+          onClick={() => void saveSource(false)}
+          disabled={!dirty}
+        />
+        <IconButton icon={FilePlus2} label="Save as…" onClick={() => void saveSource(true)} />
+      </div>
+
+      <div className="toolbar-group segmented">
+        <IconButton
+          icon={Upload}
+          label="Load an Intel HEX or raw binary image…"
+          onClick={() => void loadProgram()}
+        />
+        <IconButton
+          icon={Download}
+          label="Assemble and write an Intel HEX file…"
+          onClick={() => void saveHex()}
+        />
       </div>
 
       <div className="toolbar-group">
-        <button onClick={() => void loadProgram()} title="Load an Intel HEX or raw binary image">
-          Load image…
-        </button>
-        <button onClick={() => void saveHex()} title="Assemble and write an Intel HEX file">
-          Save HEX…
-        </button>
-      </div>
-
-      <div className="toolbar-group">
-        <button className="primary" onClick={() => assemble(true)}>
-          Assemble &amp; load
+        <button onClick={() => assemble(true)} title="Assemble & load (F9)">
+          <Hammer {...ICON} />
+          Assemble
         </button>
       </div>
 
       <div className="toolbar-group">
         <button
-          className="primary"
+          className={`primary run-button${running ? " running" : ""}`}
           onClick={() => send({ type: running ? "stop" : "start" })}
+          title={running ? "Stop (F6)" : "Run (F5)"}
         >
+          {running ? <Square {...ICON} fill="currentColor" /> : <Play {...ICON} fill="currentColor" />}
           {running ? "Stop" : manual ? "Start" : "Run"}
         </button>
-        <button onClick={() => send({ type: "step" })} disabled={running} title="F2">
-          Step
-        </button>
-        <button onClick={() => send({ type: "reset" })}>Reset</button>
       </div>
 
-      <div className="toolbar-group">
-        <label>
-          Rate
-          <select
-            value={rate}
-            onChange={(event) => setRate(event.target.value as Rate)}
-            title={RATES.find(([value]) => value === rate)?.[2]}
-          >
-            {RATES.map(([value, label, title]) => (
-              <option key={value} value={value} title={title}>
-                {label}
-              </option>
-            ))}
-          </select>
-        </label>
+      <div className="toolbar-group segmented">
+        <IconButton
+          icon={StepForward}
+          label="Step (F2)"
+          onClick={() => send({ type: "step" })}
+          disabled={running}
+        />
+        <IconButton icon={RotateCcw} label="Reset" onClick={() => send({ type: "reset" })} />
       </div>
+
+      <label className="toolbar-rate" title={RATES.find(([value]) => value === rate)?.[2]}>
+        <Gauge {...ICON} />
+        <select
+          value={rate}
+          onChange={(event) => setRate(event.target.value as Rate)}
+          aria-label="Simulation rate"
+        >
+          {RATES.map(([value, label, title]) => (
+            <option key={value} value={value} title={title}>
+              {label}
+            </option>
+          ))}
+        </select>
+      </label>
 
       <div className="toolbar-status">
         {snapshot?.stopReason && <StopBadge reason={snapshot.stopReason} />}
-        <span className={running ? "running" : ""}>{running ? "Running" : "Stopped"}</span>
+        <span className={`status-pill${running ? " running" : ""}`}>
+          <span className="status-dot" />
+          {running ? "Running" : "Stopped"}
+        </span>
       </div>
     </header>
   );

@@ -89,17 +89,71 @@ export function setupMonaco(): void {
     ],
   });
 
+  // Syntax colours loosely inspired by Xcode's default themes, with the
+  // editor background matched to the window's own surfaces.
+  monaco.editor.defineTheme("z80-light", {
+    base: "vs",
+    inherit: true,
+    rules: [
+      { token: "comment", foreground: "707f8c", fontStyle: "italic" },
+      { token: "keyword", foreground: "9b2393", fontStyle: "bold" },
+      { token: "keyword.directive", foreground: "643820" },
+      { token: "type.identifier", foreground: "0b6d82" },
+      { token: "variable.predefined", foreground: "3900a0" },
+      { token: "number", foreground: "1c00cf" },
+      { token: "number.hex", foreground: "1c00cf" },
+      { token: "number.binary", foreground: "1c00cf" },
+      { token: "number.octal", foreground: "1c00cf" },
+      { token: "string", foreground: "c41a16" },
+      { token: "operator", foreground: "262626" },
+      { token: "identifier", foreground: "262626" },
+    ],
+    colors: {
+      "editor.background": "#ffffff",
+      "editor.foreground": "#262626",
+      "editor.lineHighlightBackground": "#ecf5ff",
+      "editor.lineHighlightBorder": "#00000000",
+      "editor.selectionBackground": "#b4d8fd",
+      "editorLineNumber.foreground": "#a6a6a6",
+      "editorLineNumber.activeForeground": "#262626",
+      "editorCursor.foreground": "#007aff",
+      "editorGutter.background": "#ffffff",
+      "editorIndentGuide.background1": "#00000010",
+      "scrollbarSlider.background": "#00000018",
+      "scrollbarSlider.hoverBackground": "#00000030",
+    },
+  });
+
   monaco.editor.defineTheme("z80-dark", {
     base: "vs-dark",
     inherit: true,
     rules: [
-      { token: "keyword.directive", foreground: "c586c0" },
-      { token: "type.identifier", foreground: "4ec9b0" },
-      { token: "number.binary", foreground: "b5cea8" },
-      { token: "number.octal", foreground: "b5cea8" },
+      { token: "comment", foreground: "7f8c98", fontStyle: "italic" },
+      { token: "keyword", foreground: "fc5fa3", fontStyle: "bold" },
+      { token: "keyword.directive", foreground: "fd8f3f" },
+      { token: "type.identifier", foreground: "67b7a4" },
+      { token: "variable.predefined", foreground: "a167e6" },
+      { token: "number", foreground: "d0bf69" },
+      { token: "number.hex", foreground: "d0bf69" },
+      { token: "number.binary", foreground: "d0bf69" },
+      { token: "number.octal", foreground: "d0bf69" },
+      { token: "string", foreground: "fc6a5d" },
+      { token: "operator", foreground: "dfdfe0" },
+      { token: "identifier", foreground: "dfdfe0" },
     ],
     colors: {
-      "editor.background": "#16181d",
+      "editor.background": "#1e1e1e",
+      "editor.foreground": "#dfdfe0",
+      "editor.lineHighlightBackground": "#2a2d33",
+      "editor.lineHighlightBorder": "#00000000",
+      "editor.selectionBackground": "#3f638b",
+      "editorLineNumber.foreground": "#6c6c70",
+      "editorLineNumber.activeForeground": "#dfdfe0",
+      "editorCursor.foreground": "#0a84ff",
+      "editorGutter.background": "#1e1e1e",
+      "editorIndentGuide.background1": "#ffffff10",
+      "scrollbarSlider.background": "#ffffff18",
+      "scrollbarSlider.hoverBackground": "#ffffff30",
     },
   });
 }

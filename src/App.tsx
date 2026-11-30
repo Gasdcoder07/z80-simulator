@@ -1,5 +1,6 @@
 import { useEffect, useState } from "react";
 import type { CSSProperties } from "react";
+import { Moon, Sun } from "lucide-react";
 
 import { CpuPanel } from "./components/cpu/CpuPanel";
 import { Disassembly } from "./components/Disassembly";
@@ -18,6 +19,7 @@ import { Trace } from "./components/Trace";
 import { saveMemoryRange } from "./fileActions";
 import { listenToMenu, syncMenu } from "./menuBridge";
 import { useSim } from "./store/sim";
+import { useTheme } from "./store/theme";
 
 type BottomTab = "problems" | "listing" | "symbols" | "trace" | "ports" | "options";
 
@@ -48,6 +50,8 @@ export default function App() {
   const assemble = useSim((state) => state.assemble);
   const status = useSim((state) => state.status);
   const snapshot = useSim((state) => state.snapshot);
+  const theme = useTheme((state) => state.theme);
+  const toggleTheme = useTheme((state) => state.toggleTheme);
 
   const [bottomTab, setBottomTab] = useState<BottomTab>("problems");
   const [memoryTab, setMemoryTab] = useState(0);
@@ -142,15 +146,19 @@ export default function App() {
 
         <section className="pane memory-pane">
           <div className="tab-bar">
-            {[0, 1, 2].map((index) => (
-              <button
-                key={index}
-                className={`tab ${memoryTab === index ? "active" : ""}`}
-                onClick={() => setMemoryTab(index)}
-              >
-                Memory {index + 1}
-              </button>
-            ))}
+            <div className="segmented-control" role="tablist">
+              {[0, 1, 2].map((index) => (
+                <button
+                  key={index}
+                  role="tab"
+                  aria-selected={memoryTab === index}
+                  className={`tab ${memoryTab === index ? "active" : ""}`}
+                  onClick={() => setMemoryTab(index)}
+                >
+                  Memory {index + 1}
+                </button>
+              ))}
+            </div>
           </div>
           <MemoryEditor index={memoryTab} />
         </section>
@@ -158,18 +166,22 @@ export default function App() {
 
       <section className="pane bottom-pane">
         <div className="tab-bar">
-          {BOTTOM_TABS.map(([id, label]) => (
-            <button
-              key={id}
-              className={`tab ${bottomTab === id ? "active" : ""}`}
-              onClick={() => setBottomTab(id)}
-            >
-              {label}
-              {id === "problems" && snapshot && (useSim.getState().assembly?.errors.length ?? 0) > 0 && (
-                <span className="badge">{useSim.getState().assembly?.errors.length}</span>
-              )}
-            </button>
-          ))}
+          <div className="segmented-control" role="tablist">
+            {BOTTOM_TABS.map(([id, label]) => (
+              <button
+                key={id}
+                role="tab"
+                aria-selected={bottomTab === id}
+                className={`tab ${bottomTab === id ? "active" : ""}`}
+                onClick={() => setBottomTab(id)}
+              >
+                {label}
+                {id === "problems" && snapshot && (useSim.getState().assembly?.errors.length ?? 0) > 0 && (
+                  <span className="badge">{useSim.getState().assembly?.errors.length}</span>
+                )}
+              </button>
+            ))}
+          </div>
         </div>
 
         <div className="bottom-body">
@@ -184,7 +196,23 @@ export default function App() {
 
       <footer className="status-bar">
         <span>{status}</span>
-        <span className="dim">F9 assemble · F5 run · F6 stop · F2 step</span>
+        <span className="status-right">
+          <span className="shortcuts">
+            <span><kbd>F9</kbd> Assemble</span>
+            <span><kbd>F5</kbd> Run</span>
+            <span><kbd>F6</kbd> Stop</span>
+            <span><kbd>F2</kbd> Step</span>
+          </span>
+          <button
+            className="theme-toggle"
+            onClick={toggleTheme}
+            title={theme === "dark" ? "Modo claro" : "Modo oscuro"}
+            aria-label={theme === "dark" ? "Cambiar a modo claro" : "Cambiar a modo oscuro"}
+          >
+            {theme === "dark" ? <Sun size={13} strokeWidth={1.75} /> : <Moon size={13} strokeWidth={1.75} />}
+            <span>{theme === "dark" ? "Modo claro" : "Modo oscuro"}</span>
+          </button>
+        </span>
       </footer>
     </div>
   );
