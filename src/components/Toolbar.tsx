@@ -62,6 +62,8 @@ export function Toolbar() {
 
   return (
     <header className="toolbar">
+      <img className="toolbar-logo" src="/z80logo.png" alt="Z80 Simulator IDE" draggable={false} />
+
       <div className="toolbar-group segmented">
         <IconButton icon={FolderOpen} label="Open…" onClick={() => void openSource()} />
         <IconButton

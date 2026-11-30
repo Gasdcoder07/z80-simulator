@@ -23,6 +23,14 @@ pub fn run() {
             app.manage(handle);
 
             app.set_menu(menu::build(app.handle())?)?;
+
+            // Use the Z80 logo as the running window's icon (taskbar, alt-tab,
+            // title bar), not just in the installed bundle.
+            if let Some(icon) = app.default_window_icon().cloned() {
+                for window in app.webview_windows().values() {
+                    let _ = window.set_icon(icon.clone());
+                }
+            }
             Ok(())
         })
         .on_menu_event(|app, event| menu::dispatch(app, event.id().as_ref()))

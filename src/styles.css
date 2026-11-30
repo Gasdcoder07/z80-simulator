@@ -324,6 +324,18 @@ kbd {
   border-bottom: 1px solid var(--separator);
 }
 
+.toolbar-logo {
+  width: 26px;
+  height: 26px;
+  flex-shrink: 0;
+  user-select: none;
+}
+
+/* The logo is dark ink on transparent; flip it so it stays visible on dark bars. */
+:root[data-theme="dark"] .toolbar-logo {
+  filter: invert(1) hue-rotate(180deg);
+}
+
 .toolbar-group {
   display: flex;
   align-items: center;
