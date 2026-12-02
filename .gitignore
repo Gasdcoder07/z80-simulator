@@ -102,3 +102,9 @@ AGENT.md
 .aiignore
 .prompts/
 .llm/
+
+# ---------------------------------------------------------------------------
+# Local planning: diagnosis and to-do list stay off GitHub.
+# ---------------------------------------------------------------------------
+DIAGNOSTICO.md
+to-do.md

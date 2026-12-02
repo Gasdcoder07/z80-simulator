@@ -10,7 +10,7 @@ concurrency:
 
 jobs:
   build:
-    name: macOS bundles (Apple Silicon)
+    name: macOS bundles (universal, Apple Silicon + Intel)
     runs-on: macos-latest
 
     steps:
@@ -23,7 +23,7 @@ jobs:
 
       - uses: dtolnay/rust-toolchain@stable
         with:
-          targets: aarch64-apple-darwin
+          targets: aarch64-apple-darwin,x86_64-apple-darwin
 
       - uses: Swatinem/rust-cache@v2
         with:
@@ -33,7 +33,7 @@ jobs:
         run: npm ci
 
       - name: Build the app
-        run: npm run tauri build -- --target aarch64-apple-darwin
+        run: npm run tauri build -- --target universal-apple-darwin
 
       # upload-artifact flattens symlinks and drops the executable bit, which
       # would leave the downloaded .app unopenable, so ship it as a zip.
@@ -42,7 +42,7 @@ jobs:
           bundle=$(find . -maxdepth 7 -type d -path '*/release/bundle/macos/*.app' | head -n 1)
           test -n "$bundle"
           mkdir -p artifacts
-          ditto -c -k --keepParent "$bundle" "artifacts/$(basename "$bundle" .app)-aarch64.app.zip"
+          ditto -c -k --keepParent "$bundle" "artifacts/$(basename "$bundle" .app)-universal.app.zip"
           find . -path '*/release/bundle/dmg/*.dmg' -exec cp {} artifacts/ \;
           ls -l artifacts
 

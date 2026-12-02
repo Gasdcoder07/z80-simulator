@@ -36,6 +36,18 @@
     ],
     "category": "DeveloperTool",
     "copyright": "",
-    "shortDescription": "Z80 simulator, assembler and debugger"
+    "shortDescription": "Z80 simulator, assembler and debugger",
+    "publisher": "Z80 IDE",
+    "windows": {
+      "webviewInstallMode": {
+        "type": "downloadBootstrapper"
+      },
+      "nsis": {
+        "installMode": "currentUser"
+      },
+      "wix": {
+        "language": "en-US"
+      }
+    }
   }
 }

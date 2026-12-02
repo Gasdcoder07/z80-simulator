@@ -1,5 +1,6 @@
-import { useEffect, useState } from "react";
+import { useEffect, useMemo, useState } from "react";
 import type { CSSProperties } from "react";
+import { getCurrentWindow } from "@tauri-apps/api/window";
 import { Moon, Sun } from "lucide-react";
 
 import { CpuPanel } from "./components/cpu/CpuPanel";
@@ -16,8 +17,9 @@ import { Splitter } from "./components/Splitter";
 import { Symbols } from "./components/Symbols";
 import { Toolbar } from "./components/Toolbar";
 import { Trace } from "./components/Trace";
-import { saveMemoryRange } from "./fileActions";
-import { listenToMenu, syncMenu } from "./menuBridge";
+import { confirmDiscard, saveMemoryRange } from "./fileActions";
+import { handleFunctionKey, listenToMenu, syncMenu } from "./menuBridge";
+import type { MenuTargets } from "./menuBridge";
 import { useSim } from "./store/sim";
 import { useTheme } from "./store/theme";
 
@@ -46,8 +48,6 @@ const BOTTOM_TABS: [BottomTab, string][] = [
 
 export default function App() {
   const connect = useSim((state) => state.connect);
-  const send = useSim((state) => state.send);
-  const assemble = useSim((state) => state.assemble);
   const status = useSim((state) => state.status);
   const snapshot = useSim((state) => state.snapshot);
   const theme = useTheme((state) => state.theme);
@@ -74,18 +74,43 @@ export default function App() {
     };
   }, [connect]);
 
-  useEffect(() => {
-    let dispose: (() => void) | undefined;
-    let cancelled = false;
-    listenToMenu({
+  // What menu items and function keys reach into the window to do. The
+  // setters are stable, so this is built once.
+  const menuTargets = useMemo<MenuTargets>(
+    () => ({
       showMemoryTab: setMemoryTab,
       showBottomTab: (tab) => setBottomTab(tab as BottomTab),
       askMemoryRange: () => setSavingMemory(true),
       focusSource: () => setRevealLine(1),
-    }).then((unlisten) => {
+    }),
+    [],
+  );
+
+  useEffect(() => {
+    let dispose: (() => void) | undefined;
+    let cancelled = false;
+    listenToMenu(menuTargets).then((unlisten) => {
       if (cancelled) unlisten();
       else dispose = unlisten;
     });
+    return () => {
+      cancelled = true;
+      dispose?.();
+    };
+  }, [menuTargets]);
+
+  // Closing the window with unsaved edits asks first.
+  useEffect(() => {
+    let dispose: (() => void) | undefined;
+    let cancelled = false;
+    getCurrentWindow()
+      .onCloseRequested(async (event) => {
+        if (!(await confirmDiscard("Quit"))) event.preventDefault();
+      })
+      .then((unlisten) => {
+        if (cancelled) unlisten();
+        else dispose = unlisten;
+      });
     return () => {
       cancelled = true;
       dispose?.();
@@ -99,19 +124,13 @@ export default function App() {
     if (options && rate) void syncMenu(options, rate);
   }, [options, rate]);
 
-  // The shortcuts the original uses: F2 steps, F5 runs, F6 stops.
+  // The original's function keys, F1 start, F2 step, F3 stop and F9
+  // assemble, routed through the same dispatch as the menu.
   useEffect(() => {
-    const onKey = (event: KeyboardEvent) => {
-      if (event.key === "F2") send({ type: "step" });
-      else if (event.key === "F5") send({ type: "start" });
-      else if (event.key === "F6") send({ type: "stop" });
-      else if (event.key === "F9") assemble(true);
-      else return;
-      event.preventDefault();
-    };
+    const onKey = (event: KeyboardEvent) => void handleFunctionKey(event, menuTargets);
     window.addEventListener("keydown", onKey);
     return () => window.removeEventListener("keydown", onKey);
-  }, [send, assemble]);
+  }, [menuTargets]);
 
   return (
     <div className="app">
@@ -211,8 +230,8 @@ export default function App() {
         <span className="status-right">
           <span className="shortcuts">
             <span><kbd>F9</kbd> Assemble</span>
-            <span><kbd>F5</kbd> Run</span>
-            <span><kbd>F6</kbd> Stop</span>
+            <span><kbd>F1</kbd> Run</span>
+            <span><kbd>F3</kbd> Stop</span>
             <span><kbd>F2</kbd> Step</span>
           </span>
           <button

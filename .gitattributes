@@ -1,0 +1,7 @@
+# Normalise line endings in the repository; Windows checkouts get native ones.
+* text=auto
+
+# Binary assets.
+*.png binary
+*.ico binary
+*.icns binary

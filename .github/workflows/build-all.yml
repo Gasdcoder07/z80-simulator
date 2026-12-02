@@ -1,4 +1,4 @@
-name: Build (Linux + Fedora + macOS)
+name: Build (Linux + Fedora + Windows + macOS)
 
 on:
   workflow_dispatch:
@@ -12,11 +12,21 @@ concurrency:
   cancel-in-progress: true
 
 jobs:
+  test:
+    uses: ./.github/workflows/test.yml
+
   linux:
+    needs: test
     uses: ./.github/workflows/build-linux.yml
 
   fedora:
+    needs: test
     uses: ./.github/workflows/build-fedora.yml
 
+  windows:
+    needs: test
+    uses: ./.github/workflows/build-windows.yml
+
   macos:
+    needs: test
     uses: ./.github/workflows/build-macos.yml

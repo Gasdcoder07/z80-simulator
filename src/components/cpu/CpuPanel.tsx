@@ -1,6 +1,6 @@
 import { useState } from "react";
 
-import { duration, hex4 } from "../../format";
+import { baseName, duration, hex4 } from "../../format";
 import { useSim } from "../../store/sim";
 import type { AssemblyResult, RegisterId } from "../../types";
 import { FlagGroup } from "./FlagGroup";
@@ -48,7 +48,7 @@ interface Editing {
  * line when one starts at this address, otherwise the label it followed.
  */
 function programLocation(assembly: AssemblyResult | null, path: string, pc: number): string {
-  const file = path.split("/").pop() || "untitled.asm";
+  const file = baseName(path) || "untitled.asm";
   const address = hex4(pc);
 
   if (!assembly) return `${address}h`;
