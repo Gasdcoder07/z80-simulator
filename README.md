@@ -9,6 +9,77 @@ TypeScript over Monaco, wrapped in Tauri 2. The simulation runs on a thread of
 its own and pushes state snapshots to the window, so the interface stays
 responsive at every speed.
 
+## Installing
+
+Download the installer for your system from the
+[GitHub Releases](../../releases) page. The builds are not code-signed yet,
+so each system warns the first time you open the app; the steps below get
+past that warning.
+
+| System | File to download |
+| --- | --- |
+| Windows 10/11 | `Z80 IDE_<version>_x64-setup.exe` (or the `.msi`) |
+| macOS (Apple Silicon and Intel) | `Z80 IDE_<version>_universal.dmg` |
+| Ubuntu / Debian | `Z80 IDE_<version>_amd64.deb` (or the `.AppImage`) |
+| Fedora / RHEL | `Z80 IDE-<version>-1.x86_64.rpm` |
+
+### Windows
+
+1. Run `Z80 IDE_<version>_x64-setup.exe`. It installs for the current user
+   and does not need administrator rights.
+2. SmartScreen shows "Windows protected your PC". Choose
+   **More info ▸ Run anyway**.
+3. Start *Z80 IDE* from the Start menu.
+
+Use the `.msi` instead to install for every user of the machine (school labs,
+managed PCs); it needs administrator rights. WebView2 ships with Windows 10
+and 11; on a system without it, both installers download it.
+
+### macOS
+
+1. Open the `.dmg` and drag *Z80 IDE* to **Applications**.
+2. The first time, right-click the app and choose **Open**, then **Open**
+   again. Or run once in a terminal:
+
+   ```sh
+   xattr -cr "/Applications/Z80 IDE.app"
+   ```
+
+   Without this step, macOS reports that the app "is damaged" or comes from
+   an unidentified developer.
+
+### Ubuntu / Debian
+
+```sh
+sudo apt install "./Z80 IDE_<version>_amd64.deb"
+```
+
+Start *Z80 IDE* from the applications menu, or run `z80ide` in a terminal.
+
+For the portable AppImage, no install is needed:
+
+```sh
+chmod +x "Z80 IDE_<version>_amd64.AppImage"
+"./Z80 IDE_<version>_amd64.AppImage"
+```
+
+The AppImage needs the FUSE 2 runtime: `sudo apt install libfuse2` on
+Ubuntu 22.04, `sudo apt install libfuse2t64` on 24.04 and newer.
+
+### Fedora / RHEL
+
+```sh
+sudo dnf install "./Z80 IDE-<version>-1.x86_64.rpm"
+```
+
+Start *Z80 IDE* from the applications menu, or run `z80ide` in a terminal.
+
+On Wayland (Fedora Workstation, Hyprland and others) the application sets
+`WEBKIT_DISABLE_DMABUF_RENDERER=1` itself, because WebKitGTK's DMA-BUF
+renderer leaves the window blank there. If the variable is already set when
+the app starts, it is left as it is. File dialogs need an XDG desktop portal
+(`xdg-desktop-portal-gtk`, plus the one for your compositor).
+
 ## Layout
 
 | Path | What it is |
@@ -21,44 +92,97 @@ responsive at every speed.
 | `src` | The window itself: React, TypeScript and Monaco. |
 | `tests/conformance` | The ZEXDOC and ZEXALL binaries the CPU is tested against. |
 
-## Requirements
+## Building from source
 
-- Windows 10/11, macOS with the Xcode command line tools, or Linux (see below)
-- Rust 1.77 or newer
-- Node 18 or newer
+Every system needs Rust 1.77 or newer (through [rustup](https://rustup.rs))
+and Node 18 or newer, plus the platform tools below. Then, from the
+repository root:
+
+```sh
+npm install
+npm run tauri dev          # development, with hot reload
+npm run tauri build        # installers for the current system
+```
+
+`npm run tauri build` writes the installers to `target/release/bundle/`.
+`npm run build` type-checks and builds only the front end; `cargo build`
+builds only the Rust workspace. `cargo test --workspace --exclude z80ide`
+runs the simulator tests.
 
 ### Windows
 
-Install the [Microsoft C++ Build Tools](https://visualstudio.microsoft.com/visual-cpp-build-tools/)
-with the "Desktop development with C++" workload, Rust (through `rustup`, the
-default `x86_64-pc-windows-msvc` toolchain) and Node. WebView2 is already part
-of Windows 10 and 11; the installers download it on systems that lack it.
-`npm run tauri build` produces an `.msi` and a setup `.exe`.
+1. Install the [Microsoft C++ Build Tools](https://visualstudio.microsoft.com/visual-cpp-build-tools/)
+   with the **Desktop development with C++** workload.
+2. Install Rust and Node, for example with winget in PowerShell:
 
-### Linux
+   ```powershell
+   winget install Rustlang.Rustup OpenJS.NodeJS.LTS
+   ```
 
-Tauri needs WebKitGTK and a few system libraries.
+   Open a new terminal afterwards so both are on the `PATH`. Rust uses the
+   default `x86_64-pc-windows-msvc` toolchain.
+3. Build from PowerShell:
 
-Arch / CachyOS:
+   ```powershell
+   npm install
+   npm run tauri build
+   ```
 
-```
-sudo pacman -S --needed webkit2gtk-4.1 base-devel curl wget file openssl \
-    appmenu-gtk-module libappindicator-gtk3 librsvg xdotool rust nodejs npm
-```
+Output:
 
-Debian / Ubuntu:
+- `target\release\bundle\nsis\Z80 IDE_<version>_x64-setup.exe`
+- `target\release\bundle\msi\Z80 IDE_<version>_x64_en-US.msi`
+- `target\release\z80ide.exe` (runs without installing)
 
-```
+### macOS
+
+1. Install the Xcode command line tools:
+
+   ```sh
+   xcode-select --install
+   ```
+
+2. Install Rust and Node (for example `brew install node` and rustup).
+3. Build for the current Mac:
+
+   ```sh
+   npm install
+   npm run tauri build
+   ```
+
+   Or build one universal app for Apple Silicon and Intel:
+
+   ```sh
+   rustup target add aarch64-apple-darwin x86_64-apple-darwin
+   npm run tauri build -- --target universal-apple-darwin
+   ```
+
+Output: `target/release/bundle/macos/Z80 IDE.app` and
+`target/release/bundle/dmg/Z80 IDE_<version>_<arch>.dmg`. The universal build
+writes under `target/universal-apple-darwin/release/bundle/` instead.
+
+### Ubuntu / Debian
+
+```sh
 sudo apt install libwebkit2gtk-4.1-dev build-essential curl wget file libxdo-dev \
-    libssl-dev libayatana-appindicator3-dev librsvg2-dev
+    libssl-dev libayatana-appindicator3-dev librsvg2-dev patchelf
+npm install
+npm run tauri build
+sudo apt install "./target/release/bundle/deb/Z80 IDE_<version>_amd64.deb"
 ```
 
-Fedora / RHEL:
+Output: `.deb`, `.rpm` and `.AppImage` under `target/release/bundle/`, and
+the bare binary `target/release/z80ide`.
 
-```
+### Fedora / RHEL
+
+```sh
 sudo dnf install webkit2gtk4.1-devel gtk3-devel librsvg2-devel openssl-devel \
     libxdo-devel libappindicator-gtk3-devel pkgconf-pkg-config \
     gcc gcc-c++ make curl wget file patchelf rpm-build
+npm install
+NO_STRIP=1 npm run tauri build
+sudo dnf install "./target/release/bundle/rpm/Z80 IDE-<version>-1.x86_64.rpm"
 ```
 
 `patchelf` and `rpm-build` are only needed to produce the AppImage and RPM
@@ -68,39 +192,17 @@ with `--appimage-extract-and-run`.
 
 Fedora 44 and newer emit RELR relocations that the `strip` shipped inside
 linuxdeploy cannot read, so the AppImage step fails with
-`unknown type [0x13] section '.relr.dyn'`. Disable stripping for the bundle:
+`unknown type [0x13] section '.relr.dyn'`. That is why the build command
+above sets `NO_STRIP=1`. The RPM and the bare binary build fine without it.
 
-```
-NO_STRIP=1 npm run tauri build
-```
-
-The RPM and the bare binary are unaffected and need no workaround.
-
-On Wayland (Fedora Workstation, Hyprland and others) the application sets
-`WEBKIT_DISABLE_DMABUF_RENDERER=1` itself, because WebKitGTK's DMA-BUF
-renderer leaves the window blank there. If the variable is already set
-when the app starts, it is left as it is. File dialogs need an XDG desktop
-portal (`xdg-desktop-portal-gtk`, plus the one for your compositor).
-
-## Building and running
+### Arch / CachyOS
 
 ```sh
+sudo pacman -S --needed webkit2gtk-4.1 base-devel curl wget file openssl \
+    appmenu-gtk-module libappindicator-gtk3 librsvg xdotool rust nodejs npm
 npm install
-npm run tauri dev          # development, with hot reload
-npm run tauri build        # bundles for your platform (.app/.dmg, .deb/.rpm/.AppImage)
-                           # in target/release/bundle
+npm run tauri build
 ```
-
-To run what was built, either launch the binary directly or install the native
-package:
-
-```sh
-./target/release/z80ide
-sudo dnf install "./target/release/bundle/rpm/Z80 IDE-0.1.0-1.x86_64.rpm"
-```
-
-`npm run build` type-checks the front end and builds it without Tauri;
-`cargo build` builds the Rust workspace on its own.
 
 ## Using it
 
@@ -169,32 +271,6 @@ assembles here unchanged.
 
 Intel HEX (`.hex`), raw binary (`.obj`, loaded at the configured offset),
 assembler source (`.asm`) and the listing the assembler writes beside it.
-
-## Downloads
-
-Each GitHub Release carries installers for four platforms:
-
-| Platform | File | Notes |
-| --- | --- | --- |
-| Windows 10/11 | `Z80 IDE_<version>_x64-setup.exe` | Installs for the current user, no administrator rights needed. |
-| Windows 10/11 | `Z80 IDE_<version>_x64_en-US.msi` | Installs for every user; suits managed machines and labs. |
-| macOS | `Z80 IDE_<version>_universal.dmg` | Apple Silicon and Intel. |
-| Ubuntu / Debian | `z80-ide_<version>_amd64.deb` | Or the portable `.AppImage`. |
-| Fedora / RHEL | `Z80 IDE-<version>-1.x86_64.rpm` | Built on Fedora. |
-
-## Installing the unsigned builds
-
-The installers from the GitHub Releases page are not code-signed yet, so each
-system warns the first time:
-
-- **macOS**: drag *Z80 IDE* to Applications, then right-click it and choose
-  **Open** (once), or run `xattr -cr "/Applications/Z80 IDE.app"`. Without
-  this, macOS reports that the app "is damaged" or comes from an unidentified
-  developer. The build is universal: it runs on Apple Silicon and Intel Macs.
-- **Windows**: SmartScreen shows "Windows protected your PC". Choose **More
-  info ▸ Run anyway**.
-- **Linux**: install the `.deb` or `.rpm` with your package manager, or mark
-  the `.AppImage` executable (`chmod +x`) and run it.
 
 ## Releasing
 
