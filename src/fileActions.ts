@@ -1,7 +1,8 @@
 import { invoke } from "@tauri-apps/api/core";
-import { open, save } from "@tauri-apps/plugin-dialog";
+import { ask, open, save } from "@tauri-apps/plugin-dialog";
 import { readFile, readTextFile, writeTextFile } from "@tauri-apps/plugin-fs";
 
+import { hasDirectory, withExtension } from "./format";
 import { useSim } from "./store/sim";
 
 /**
@@ -14,8 +15,23 @@ const ASM_FILTERS = [{ name: "Assembler source", extensions: ["asm", "z80", "s",
 const IMAGE_FILTERS = [{ name: "Program image", extensions: ["hex", "obj", "bin", "com", "rom"] }];
 const HEX_FILTERS = [{ name: "Intel HEX", extensions: ["hex"] }];
 
+/**
+ * True when there are no unsaved edits, or the user agrees to lose them.
+ * Shared by opening another source and closing the window.
+ */
+export async function confirmDiscard(action: string): Promise<boolean> {
+  if (!useSim.getState().dirty) return true;
+  return ask(`The source has unsaved changes. ${action} anyway and lose them?`, {
+    title: "Unsaved changes",
+    kind: "warning",
+    okLabel: "Discard changes",
+    cancelLabel: "Cancel",
+  });
+}
+
 export async function openSource() {
   const { setSource, setPath, markSaved, setStatus } = useSim.getState();
+  if (!(await confirmDiscard("Open another file"))) return;
   const chosen = await open({ multiple: false, filters: ASM_FILTERS });
   if (typeof chosen !== "string") return;
   setSource(await readTextFile(chosen));
@@ -27,7 +43,7 @@ export async function openSource() {
 export async function saveSource(forceDialog: boolean) {
   const { source, path, setPath, markSaved, setStatus } = useSim.getState();
   let target = path;
-  if (forceDialog || !path.includes("/")) {
+  if (forceDialog || !hasDirectory(path)) {
     const chosen = await save({ defaultPath: path, filters: ASM_FILTERS });
     if (!chosen) return;
     target = chosen;
@@ -56,7 +72,7 @@ export async function saveHex() {
     return;
   }
   const chosen = await save({
-    defaultPath: path.replace(/\.[^.]+$/, "") + ".hex",
+    defaultPath: withExtension(path, ".hex"),
     filters: HEX_FILTERS,
   });
   if (!chosen) return;
@@ -74,7 +90,7 @@ export async function saveMemoryRange(from: number, to: number) {
   try {
     const hex = await invoke<string>("save_memory", { from, to });
     const chosen = await save({
-      defaultPath: path.replace(/\.[^.]+$/, "") + "-memory.hex",
+      defaultPath: withExtension(path, "-memory.hex"),
       filters: HEX_FILTERS,
     });
     if (!chosen) return;

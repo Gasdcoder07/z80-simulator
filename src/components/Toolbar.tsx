@@ -99,7 +99,7 @@ export function Toolbar() {
         <button
           className={`primary run-button${running ? " running" : ""}`}
           onClick={() => send({ type: running ? "stop" : "start" })}
-          title={running ? "Stop (F6)" : "Run (F5)"}
+          title={running ? "Stop (F3)" : "Run (F1)"}
         >
           {running ? <Square {...ICON} fill="currentColor" /> : <Play {...ICON} fill="currentColor" />}
           {running ? "Stop" : manual ? "Start" : "Run"}

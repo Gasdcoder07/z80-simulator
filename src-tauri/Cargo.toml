@@ -4,7 +4,7 @@ version.workspace = true
 edition.workspace = true
 rust-version.workspace = true
 license.workspace = true
-description = "A Z80 simulator IDE for macOS and Linux"
+description = "A Z80 simulator IDE for Windows, macOS and Linux"
 
 [lib]
 name = "z80ide_lib"

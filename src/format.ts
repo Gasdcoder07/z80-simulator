@@ -47,3 +47,13 @@ export const duration = (seconds: number): string => {
   const minutes = Math.floor(seconds / 60);
   return `${minutes} min ${(seconds - minutes * 60).toFixed(2)} s`;
 };
+
+/** The last component of a path, whichever separator the system uses. */
+export const baseName = (path: string): string => path.split(/[\\/]/).pop() ?? path;
+
+/** True when the path names a directory, i.e. the file has been saved somewhere. */
+export const hasDirectory = (path: string): boolean => /[\\/]/.test(path);
+
+/** The same path with its extension replaced (or added), e.g. `withExtension(p, ".hex")`. */
+export const withExtension = (path: string, extension: string): string =>
+  path.replace(/\.[^.\\/]+$/, "") + extension;

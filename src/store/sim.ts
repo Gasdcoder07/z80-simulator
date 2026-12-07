@@ -1,6 +1,9 @@
 import { invoke } from "@tauri-apps/api/core";
 import { listen } from "@tauri-apps/api/event";
+import { writeTextFile } from "@tauri-apps/plugin-fs";
 import { create } from "zustand";
+
+import { baseName, hasDirectory, withExtension } from "../format";
 
 import type {
   AssemblyResult,
@@ -14,6 +17,31 @@ import type {
 } from "../types";
 
 const SNAPSHOT_EVENT = "sim://snapshot";
+
+/** Where the options and the rate are kept between runs. */
+const OPTIONS_KEY = "z80.options";
+const RATE_KEY = "z80.rate";
+
+const readStored = <T>(key: string): T | null => {
+  try {
+    const raw = localStorage.getItem(key);
+    return raw ? (JSON.parse(raw) as T) : null;
+  } catch {
+    return null;
+  }
+};
+
+/**
+ * Put back the options and rate saved last time. The saved options are laid
+ * over the ones the machine reports, so a field added in a later version
+ * keeps its default instead of arriving missing.
+ */
+const restoreSettings = async (snapshot: Snapshot, send: (command: SimCommand) => Promise<void>) => {
+  const options = readStored<Partial<Options>>(OPTIONS_KEY);
+  if (options) await send({ type: "setOptions", options: { ...snapshot.options, ...options } });
+  const rate = readStored<Rate>(RATE_KEY);
+  if (rate && rate !== snapshot.rate) await send({ type: "setRate", rate });
+};
 
 const DEFAULT_SOURCE = `; Sum a table of bytes and leave the total in A.
 
@@ -95,14 +123,27 @@ export const useSim = create<SimState>((set, get) => ({
   tracing: false,
 
   async connect() {
+    // The saved settings go back in once, as soon as the machine's own
+    // defaults are known.
+    let restored = false;
+    const restoreOnce = (snapshot: Snapshot) => {
+      if (restored) return;
+      restored = true;
+      void restoreSettings(snapshot, get().send);
+    };
+
     const unlisten = await listen<Snapshot>(SNAPSHOT_EVENT, (event) => {
       set({ snapshot: event.payload });
+      restoreOnce(event.payload);
     });
 
     // Catch up on whatever the thread has already produced, then tell it
     // which panes we are showing.
     const current = await invoke<Snapshot | null>("sim_snapshot");
-    if (current) set({ snapshot: current });
+    if (current) {
+      set({ snapshot: current });
+      restoreOnce(current);
+    }
     const { memoryPanes, tracing } = get();
     await get().send({ type: "setView", view: viewOf(memoryPanes, tracing) });
 
@@ -150,6 +191,16 @@ export const useSim = create<SimState>((set, get) => ({
               .padStart(4, "0")}h`
           : `${result.errors.length} error${result.errors.length === 1 ? "" : "s"}`,
       });
+      // Write the listing beside a source that lives on disk, as the
+      // original does. An unsaved buffer has nowhere to put it.
+      if (result.ok && hasDirectory(path)) {
+        const listingPath = withExtension(path, ".lst");
+        try {
+          await writeTextFile(listingPath, result.listingText);
+        } catch (error) {
+          set({ status: `Assembled, but ${baseName(listingPath)} could not be written: ${error}` });
+        }
+      }
       return result;
     } catch (error) {
       set({ status: `${error}` });
@@ -159,10 +210,12 @@ export const useSim = create<SimState>((set, get) => ({
 
   async setRate(rate) {
     await get().send({ type: "setRate", rate });
+    localStorage.setItem(RATE_KEY, JSON.stringify(rate));
   },
 
   async setOptions(options) {
     await get().send({ type: "setOptions", options });
+    localStorage.setItem(OPTIONS_KEY, JSON.stringify(options));
   },
 
   async setRegisters(registers) {

@@ -11,7 +11,7 @@ concurrency:
 jobs:
   build:
     name: Fedora bundles
-    runs-on: fedora-latest
+    runs-on: ubuntu-latest
     container: fedora:latest
 
     steps:
